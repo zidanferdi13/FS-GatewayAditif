@@ -16,8 +16,12 @@ const pool = mysql.createPool({
   connectionLimit: config.database.connectionLimit || 10,
   queueLimit: 0,
   enableKeepAlive: true,
-  keepAliveInitialDelay: 0
+  keepAliveInitialDelay: 0,
+  timezone: '+07:00' // WIB: driver serialize/parse Date sebagai WIB
 });
+
+// Samakan NOW()/CURRENT_TIMESTAMP di sisi MySQL ke WIB per koneksi
+pool.pool.on('connection', conn => conn.query("SET time_zone = '+07:00'"));
 
 // Test connection
 pool.getConnection()

@@ -6,6 +6,12 @@
 const crypto = require('crypto');
 const db = require('../config/database');
 
+// ISO string (UTC) / undefined → Date; pool timezone '+07:00' yang konversi ke WIB
+const toDate = ts => {
+  const d = ts ? new Date(ts) : new Date();
+  return isNaN(d) ? new Date() : d;
+};
+
 class MOModel {
   /**
    * Create new Manufacturing Order
@@ -78,16 +84,13 @@ class MOModel {
       VALUES (?, ?, ?, ?, ?, ?)
     `;
     try {
-      const ts = data.timestamp
-        ? data.timestamp.replace('T', ' ').replace('Z', '')
-        : null;
       const [result] = await db.execute(query, [
         data.id || crypto.randomUUID(),
         data.rm_detail_id,
         data.actual_weight,
         data.lot_number || 1,
         data.no_lot || null,
-        ts || new Date().toISOString().replace('T', ' ').replace('Z', '')
+        toDate(data.timestamp)
       ]);
       return result;
     } catch (error) {
@@ -318,10 +321,7 @@ class MOModel {
       WHERE nomor_mo = ?
     `;
     try {
-      const ts = data.timestamp
-        ? data.timestamp.replace('T', ' ').replace('Z', '')
-        : new Date().toISOString().replace('T', ' ').replace('Z', '');
-      const [result] = await db.execute(query, [ts, data.mo]);
+      const [result] = await db.execute(query, [toDate(data.timestamp), data.mo]);
       return result;
     } catch (error) {
       console.error('❌ Error marking MO as completed:', error.message);
